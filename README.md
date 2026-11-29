@@ -11,9 +11,10 @@ python -m pip install -r requirements.txt
 python download_reports.py
 python build_corpus.py
 python app.py
+python evaluation/run_evaluation.py teacher_feedback_fused
 ```
 
-打开 `http://127.0.0.1:8765`，输入公司名、指标或年报主题。页面融合BM25与TF-IDF稀疏向量检索，显示证据片段、PDF页码、原文链接和公司覆盖情况。系统采用摘录式答复，不调用生成模型；跨公司问题逐家公司检查召回，有缺项时明确提示。比较、同比和比例题应按原表单位核对后再计算。
+打开 `http://127.0.0.1:8765`，输入公司名、指标或年报主题。页面使用BM25关键词检索与TF-IDF稀疏向量检索，通过RRF（k=60）融合排名；证据卡片显示两路排名、融合分数、PDF页码和原文链接。系统采用摘录式答复，不调用生成模型；跨公司问题逐家公司检查召回，有缺项时明确提示。比较、同比和比例题应按原表单位核对后再计算。
 
 ## 项目文件
 
@@ -25,7 +26,8 @@ python app.py
 - `app.py`：本地检索问答页面。
 - `ui.html`：本地问答页面界面。
 - `download_reports.py`：按官方链接下载缺失年报PDF。
-- `evaluation/`：10题、首轮与修复后逐题召回记录、人工核验、一页结论和页面截图（`evaluation/screenshots/`）。
+- `evaluation/`：10题、逐题召回与来源、人工答案评价、基线及BM25融合结果、一页结论和页面截图（`evaluation/screenshots/`）。
+- `evaluation/run_evaluation.py`：用同一组题重跑融合检索，并将召回、页码出处和人工评价保存到JSON。
 - `方向A作业问答地图_集成电路半导体版.md`：半导体样本和10题测试设计。
 
 ## 使用边界

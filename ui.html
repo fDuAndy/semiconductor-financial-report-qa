@@ -32,7 +32,7 @@
 <body>
   <main>
     <h1>集成电路半导体财报问答库</h1>
-    <p class="intro">检索10家上市公司2025年年报。每条证据标出公司、PDF页码和巨潮资讯原文链接。</p>
+    <p class="intro">使用 BM25 关键词检索与 TF-IDF 向量检索，并用 RRF 融合排序。每条证据标出来源和两路排名。</p>
     <section class="panel">
       <textarea id="question" aria-label="输入财报问题" placeholder="例如：中芯国际2025年营业收入是多少？"></textarea>
       <button id="submit" type="button">提问并查看出处</button>
@@ -63,6 +63,7 @@
         <article class="citation">
           <h3>${escapeHtml(item.company)}（${escapeHtml(item.code)}）</h3>
           <span class="meta">　2025年年报 · PDF第${item.pdf_page}页 · ${escapeHtml(item.id)}</span>
+          <p class="meta">BM25 排名 #${item.bm25_rank} · TF-IDF 向量排名 #${item.vector_rank} · RRF ${item.rrf_score}</p>
           <p class="quote">${escapeHtml(item.text)}</p>
           <div class="meta">来源：<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener">巨潮资讯年报原文</a> · ${escapeHtml(item.source_file)}</div>
         </article>`).join("");

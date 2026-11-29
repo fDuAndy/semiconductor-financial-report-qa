@@ -1,0 +1,42 @@
+name: Re-run fused retrieval evaluation
+
+on:
+  push:
+    paths:
+      - "app.py"
+      - "corpus/chunks.jsonl"
+      - "evaluation/questions.json"
+      - "evaluation/assessment.json"
+      - "evaluation/run_evaluation.py"
+      - ".github/workflows/replay-fused-evaluation.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  evaluate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Re-run the same 10 questions
+        run: python evaluation/run_evaluation.py teacher_feedback_fused
+
+      - name: Save per-question evidence and evaluation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add evaluation/teacher_feedback_fused.json
+          if git diff --cached --quiet; then
+            echo "No evaluation changes to save."
+            exit 0
+          fi
+          git commit -m "Record BM25 and TF-IDF fused evaluation"
+          git push

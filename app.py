@@ -10,6 +10,9 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent
 CHUNKS_PATH = ROOT / "corpus" / "chunks.jsonl"
 PORT = 8765
+BM25_K1 = 1.2
+BM25_B = 0.75
+RRF_K = 60
 
 
 def tokenize(text):
@@ -96,7 +99,7 @@ def retrieve(query, limit=8):
             if index not in allowed:
                 continue
             length = len(DOC_TOKENS[index])
-            bm25[index] += idf * frequency * 2.2 / (frequency + 1.2 * (0.25 + 0.75 * length / max(AVG_LENGTH, 1)))
+            bm25[index] += idf * frequency * (BM25_K1 + 1) / (frequency + BM25_K1 * (1 - BM25_B + BM25_B * length / max(AVG_LENGTH, 1)))
             vector[index] += qweight * (1 + math.log(frequency)) * idf
     vector_norms = {}
     for index in vector:
@@ -105,10 +108,12 @@ def retrieve(query, limit=8):
     vector = {index: score / vector_norms[index] for index, score in vector.items()}
     bm_order = [index for index, _ in sorted(bm25.items(), key=lambda pair: pair[1], reverse=True)]
     vec_order = [index for index, _ in sorted(vector.items(), key=lambda pair: pair[1], reverse=True)]
+    bm_ranks = {index: rank for rank, index in enumerate(bm_order, start=1)}
+    vector_ranks = {index: rank for rank, index in enumerate(vec_order, start=1)}
     ranks = defaultdict(float)
-    for order in (bm_order, vec_order):
-        for rank, index in enumerate(order, start=1):
-            ranks[index] += 1 / (60 + rank)
+    for order, rank_map in ((bm_order, bm_ranks), (vec_order, vector_ranks)):
+        for index in order:
+            ranks[index] += 1 / (RRF_K + rank_map[index])
     if panorama:
         selected = []
         for company in company_scope:
@@ -122,7 +127,16 @@ def retrieve(query, limit=8):
             selected.extend(company_hits[:per_company])
     else:
         selected = sorted(ranks, key=ranks.get, reverse=True)[:limit]
-    return [{**CHUNKS[index], "score": round(ranks[index], 5)} for index in selected]
+    return [{
+        **CHUNKS[index],
+        "score": round(ranks[index], 5),
+        "bm25_score": round(bm25[index], 8),
+        "bm25_rank": bm_ranks[index],
+        "vector_score": round(vector[index], 8),
+        "vector_rank": vector_ranks[index],
+        "rrf_score": round(ranks[index], 8),
+        "fusion_method": "BM25 + TF-IDF vector via RRF",
+    } for index in selected]
 
 
 def search_response(query):
